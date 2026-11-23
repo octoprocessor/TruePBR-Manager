@@ -111,11 +111,10 @@ AutoDefaultResult applyAutoDefaults(PBRTextureSet& set)
         (set.coatSourceMode == CoatSourceMode::SeparateMaps && set.coatMaps.valid()))
         enable(set.features.coatNormal);
 
-    // PGPatcher reads every coat_* key only inside a multilayer entry, so a coat
-    // feature without the flag is a set of dead values. Fuzz and glint reach the
-    // multilayer path by themselves; the flag is what makes the coat keys work.
-    if (set.features.coatDiffuse || set.features.coatParallax || set.features.coatNormal || set.features.fuzz ||
-        set.features.glint)
+    // PGPatcher reads every coat_* key only inside a multilayer entry, so a coat feature
+    // without the flag is a set of dead values. The rule lives in core so it is unit-tested;
+    // fuzz and glint must never raise it (see multilayerRequiredByCoat).
+    if (multilayerRequiredByCoat(set.features))
         enable(set.features.multilayer);
 
     // ─── 2. Defaults, applied only where the user has not touched the value ───

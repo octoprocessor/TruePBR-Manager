@@ -149,7 +149,9 @@ struct AutoDefaultResult
 
 /// Fill in what the loaded maps imply. Three jobs, each guarded so a user choice survives:
 ///   1. switch on the feature flags that the present slots require (fuzz, subsurface,
-///      coat normal, parallax, emissive, glint, model coat colour);
+///      coat normal, parallax, emissive, model coat colour), plus `multilayer` when a coat
+///      flag is on -- never from fuzz or glint, whose branches the patcher only reaches
+///      while the flag is absent;
 ///   2. apply the standing defaults where the user has not touched the value --
 ///      a specular level still at 0.04 becomes 0.08 once real specular data exists;
 ///   3. decide the normal's green channel from the displacement map, and the coat
@@ -218,6 +220,15 @@ struct PBRFeatureFlags
     bool glint = false;
     bool hair = false;
 };
+
+/// Whether this feature set needs the `multilayer` flag written for its coat values to be read.
+///
+/// The patcher reads every `coat_*` key only inside its `multilayer` branch, so the flag is what
+/// makes a coat layer live. It is *not* implied by fuzz or glint: those reach the multilayer shader
+/// from their own branches of the same `else if` chain, and because `multilayer` is tested first,
+/// an entry carrying the flag never has its glint or fuzz parameters read at all. So the flag is
+/// owed to the coat flags and to nothing else -- raising it for fuzz or glint switches them off.
+bool multilayerRequiredByCoat(const PBRFeatureFlags& flags);
 
 /// Reduce a feature set to a combination PGPatcher can actually express.
 ///

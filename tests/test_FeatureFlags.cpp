@@ -140,3 +140,53 @@ TEST(PBRParameters, SpecularDefaultStaysUntilData)
     PBRParameters p;
     EXPECT_FLOAT_EQ(p.specularLevel, 0.04f);
 }
+
+// Multilayer exists for the coat keys. PatcherMeshShaderTruePBR.cpp tests `multilayer` first
+// in an else-if chain ahead of glint and fuzz (:871, :929, :963), so an entry carrying the flag
+// never has its glint or fuzz parameters read -- the flag switches those features off, it does
+// not accompany them. Regression: the panel used to raise it whenever glint was ticked.
+TEST(AutoDefaults, GlintDoesNotRequireMultilayer)
+{
+    PBRFeatureFlags f;
+    f.glint = true;
+
+    EXPECT_FALSE(multilayerRequiredByCoat(f));
+}
+
+TEST(AutoDefaults, FuzzDoesNotRequireMultilayer)
+{
+    PBRFeatureFlags f;
+    f.fuzz = true;
+
+    EXPECT_FALSE(multilayerRequiredByCoat(f));
+}
+
+// Each of the three coat flags on its own requires the flag, because it is what makes the
+// patcher read the coat values.
+TEST(AutoDefaults, EachCoatFlagRequiresMultilayer)
+{
+    PBRFeatureFlags coatDiffuse;
+    coatDiffuse.coatDiffuse = true;
+    EXPECT_TRUE(multilayerRequiredByCoat(coatDiffuse));
+
+    PBRFeatureFlags coatNormal;
+    coatNormal.coatNormal = true;
+    EXPECT_TRUE(multilayerRequiredByCoat(coatNormal));
+
+    PBRFeatureFlags coatParallax;
+    coatParallax.coatParallax = true;
+    EXPECT_TRUE(multilayerRequiredByCoat(coatParallax));
+}
+
+// A glint set normalises to itself: once the flag is no longer raised for it, neither feature
+// may cancel the other.
+TEST(AutoDefaults, GlintSurvivesNormalisationWithoutMultilayer)
+{
+    PBRFeatureFlags f;
+    f.glint = true;
+
+    const auto n = normaliseFeatureFlags(f);
+
+    EXPECT_TRUE(n.glint);
+    EXPECT_FALSE(n.multilayer);
+}

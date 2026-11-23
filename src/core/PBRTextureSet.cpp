@@ -350,6 +350,15 @@ bool tryParseCoatSourceMode(const std::string& value, CoatSourceMode& mode)
     return false;
 }
 
+bool multilayerRequiredByCoat(const PBRFeatureFlags& flags)
+{
+    // Only the coat keys are read inside the patcher's `multilayer` branch, so only a coat flag
+    // may ask for the flag. Fuzz and glint reach the multilayer shader from their own branches,
+    // and because the patcher tests `multilayer` first in one if/else-if chain, an entry carrying
+    // the flag never reaches them: raising it for fuzz or glint silences both.
+    return flags.coatDiffuse || flags.coatParallax || flags.coatNormal;
+}
+
 PBRFeatureFlags normaliseFeatureFlags(PBRFeatureFlags flags)
 {
     // hair dominates: it owns BACK_LIGHTING, which the coat normal also drives.
