@@ -94,6 +94,8 @@ const char* compressionModeDisplayName(DDSCompressionMode mode)
         return "BC7 Linear";
     case DDSCompressionMode::BC3_sRGB:
         return "BC3 sRGB";
+    case DDSCompressionMode::BC3_Linear:
+        return "BC3 Linear";
     case DDSCompressionMode::BC6H_UF16:
         return "BC6H UF16";
     case DDSCompressionMode::BC5_Linear:
@@ -123,6 +125,8 @@ const char* compressionModeKey(DDSCompressionMode mode)
         return "bc7_linear";
     case DDSCompressionMode::BC3_sRGB:
         return "bc3_srgb";
+    case DDSCompressionMode::BC3_Linear:
+        return "bc3_linear";
     case DDSCompressionMode::BC6H_UF16:
         return "bc6h_uf16";
     case DDSCompressionMode::BC5_Linear:
@@ -157,6 +161,11 @@ bool tryParseCompressionMode(const std::string& value, DDSCompressionMode& mode)
     if (value == "bc3_srgb")
     {
         mode = DDSCompressionMode::BC3_sRGB;
+        return true;
+    }
+    if (value == "bc3_linear")
+    {
+        mode = DDSCompressionMode::BC3_Linear;
         return true;
     }
     if (value == "bc6h_uf16")
@@ -317,6 +326,14 @@ std::vector<std::pair<int, int>> generateExportSizeOptions(int nativeWidth, int 
     // Sort by total pixel count (ascending)
     std::sort(options.begin(), options.end(), [](const auto& a, const auto& b)
               { return static_cast<int64_t>(a.first) * a.second < static_cast<int64_t>(b.first) * b.second; });
+
+    // The sort puts the smallest first, but this function promises the original size first (see the header), and
+    // the size combo labels that entry "(original)". Rotate it back to the front rather than special-casing the sort.
+    const auto native = std::find(options.begin(), options.end(), std::pair<int, int>{nativeWidth, nativeHeight});
+    if (native != options.end() && native != options.begin())
+    {
+        std::rotate(options.begin(), native, native + 1);
+    }
 
     return options;
 }

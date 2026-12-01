@@ -67,6 +67,7 @@ enum class DDSCompressionMode
     BC7_sRGB,
     BC7_Linear,
     BC3_sRGB,
+    BC3_Linear,
     BC6H_UF16,
     BC5_Linear,
     BC4_Linear,

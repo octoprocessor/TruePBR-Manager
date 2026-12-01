@@ -33,6 +33,7 @@ static std::vector<DDSCompressionMode> allowedCompressionModesForSlot(PBRTexture
     case PBRTextureSlot::CoatColor:
         return {
             DDSCompressionMode::BC7_sRGB,
+            DDSCompressionMode::BC3_sRGB,
         };
 
     case PBRTextureSlot::Subsurface:
@@ -60,8 +61,11 @@ static std::vector<DDSCompressionMode> allowedCompressionModesForSlot(PBRTexture
 
     case PBRTextureSlot::RMAOS:
     case PBRTextureSlot::CoatNormalRoughness:
+        // Both slots are linear data with a fourth channel riding in alpha, which is exactly what BC3 is:
+        // RGB + A at 8 bpp, half of BC7. Roughness-only RMAOS in particular loses nothing while halving.
         return {
             DDSCompressionMode::BC7_Linear,
+            DDSCompressionMode::BC3_Linear,
         };
     }
 
@@ -106,13 +110,15 @@ static std::vector<DDSCompressionMode> allowedCompressionModesForTexture(PBRText
 {
     auto modes = allowedCompressionModesForSlot(slot);
 
+    // BC1 goes last: BC3 already halves the size and keeps an alpha channel, so it is the better cut where
+    // the material needs one; BC1 is the option for a map with no fourth channel at all.
     if (isBC1EligibleColorSlot(slot) && canUseBC1(slot, entry, textureSet))
     {
-        modes.insert(modes.begin() + 1, DDSCompressionMode::BC1_sRGB);
+        modes.insert(modes.begin() + static_cast<std::ptrdiff_t>(modes.size()), DDSCompressionMode::BC1_sRGB);
     }
     else if (slot == PBRTextureSlot::RMAOS && canUseBC1(slot, entry, textureSet))
     {
-        modes.insert(modes.begin() + 1, DDSCompressionMode::BC1_Linear);
+        modes.insert(modes.begin() + static_cast<std::ptrdiff_t>(modes.size()), DDSCompressionMode::BC1_Linear);
     }
 
     return modes;

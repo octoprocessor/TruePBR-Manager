@@ -220,6 +220,8 @@ static bool ddsFormatMatchesCompressionMode(uint32_t dxgiFormatValue, DDSCompres
         return dxgiFormat == DXGI_FORMAT_BC7_UNORM;
     case DDSCompressionMode::BC3_sRGB:
         return dxgiFormat == DXGI_FORMAT_BC3_UNORM_SRGB;
+    case DDSCompressionMode::BC3_Linear:
+        return dxgiFormat == DXGI_FORMAT_BC3_UNORM;
     case DDSCompressionMode::BC6H_UF16:
         return dxgiFormat == DXGI_FORMAT_BC6H_UF16;
     case DDSCompressionMode::BC5_Linear:
@@ -253,6 +255,8 @@ static bool saveTextureWithCompression(const fs::path& outputPath, PBRTextureSlo
         return DDSUtils::saveDDS_BC7(outputPath, width, height, rgbaPixels.data(), false);
     case DDSCompressionMode::BC3_sRGB:
         return DDSUtils::saveDDS_BC3(outputPath, width, height, rgbaPixels.data(), true);
+    case DDSCompressionMode::BC3_Linear:
+        return DDSUtils::saveDDS_BC3(outputPath, width, height, rgbaPixels.data(), false);
     case DDSCompressionMode::BC6H_UF16:
         return DDSUtils::saveDDS_BC6H(outputPath, width, height, rgbaPixels.data());
     case DDSCompressionMode::BC5_Linear:

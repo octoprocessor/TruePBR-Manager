@@ -194,6 +194,12 @@ bool ChannelPacker::packRMAOS(const std::map<ChannelMap, std::filesystem::path>&
     case DDSCompressionMode::BC7_Linear:
         ok = DDSUtils::saveDDS_BC7(outputPath, width, height, rgba.data(), false);
         break;
+    case DDSCompressionMode::BC3_sRGB:
+        ok = DDSUtils::saveDDS_BC3(outputPath, width, height, rgba.data(), true);
+        break;
+    case DDSCompressionMode::BC3_Linear:
+        ok = DDSUtils::saveDDS_BC3(outputPath, width, height, rgba.data(), false);
+        break;
     case DDSCompressionMode::BC6H_UF16:
         ok = DDSUtils::saveDDS_BC6H(outputPath, width, height, rgba.data());
         break;

@@ -22,6 +22,27 @@ target_link_libraries(TruePBR-Tests PRIVATE
 include(GoogleTest)
 gtest_discover_tests(TruePBR-Tests)
 
+# Core-only tests get their own target for the same reason the JSON and normal tests do: TruePBR-Tests does not
+# link in this tree (its VanillaConverter test file needs symbols that are not part of TruePBR-Core), so anything
+# added there is unreachable. These files need nothing beyond the core library.
+add_executable(TruePBR-CoreTests
+    test_PBRTextureSet.cpp
+    test_TextureSetValidator.cpp
+)
+
+set_target_properties(TruePBR-CoreTests PROPERTIES
+    AUTOMOC OFF
+    AUTORCC OFF
+    AUTOUIC OFF
+)
+
+target_link_libraries(TruePBR-CoreTests PRIVATE
+    TruePBR-Core
+    GTest::gtest_main
+)
+
+gtest_discover_tests(TruePBR-CoreTests)
+
 # The JSON export/import tests get their own target: TruePBR-Tests does not link in this tree because the
 # VanillaConverter symbols its test file needs are not part of TruePBR-Core, so adding these there would make them
 # unreachable. This target only needs the core library.

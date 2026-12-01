@@ -72,10 +72,11 @@ TEST(PBRTextureSet, DefaultCompression_Displacement_BC4)
 TEST(PBRTextureSet, CompressionMode_RoundTrip)
 {
     DDSCompressionMode modes[] = {DDSCompressionMode::BC7_sRGB,    DDSCompressionMode::BC7_Linear,
-                                  DDSCompressionMode::BC3_sRGB,    DDSCompressionMode::BC6H_UF16,
-                                  DDSCompressionMode::BC5_Linear,  DDSCompressionMode::BC4_Linear,
-                                  DDSCompressionMode::BC1_sRGB,    DDSCompressionMode::BC1_Linear,
-                                  DDSCompressionMode::RGBA8_sRGB,  DDSCompressionMode::RGBA8_Linear};
+                                  DDSCompressionMode::BC3_sRGB,    DDSCompressionMode::BC3_Linear,
+                                  DDSCompressionMode::BC6H_UF16,   DDSCompressionMode::BC5_Linear,
+                                  DDSCompressionMode::BC4_Linear,  DDSCompressionMode::BC1_sRGB,
+                                  DDSCompressionMode::BC1_Linear,  DDSCompressionMode::RGBA8_sRGB,
+                                  DDSCompressionMode::RGBA8_Linear};
 
     for (auto mode : modes)
     {

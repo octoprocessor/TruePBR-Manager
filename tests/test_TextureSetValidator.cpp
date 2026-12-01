@@ -161,8 +161,11 @@ TEST(Validator, NonPowerOfTwo_Warning)
 }
 
 // ─── Slot conflicts ────────────────────────────────────────
+//
+// TX06 is shared by CoatNormalRoughness and Fuzz, TX07 by Subsurface and CoatColor. Assigning both is normal and
+// the export resolves it with the feature toggles, so only a differing source file is worth a warning.
 
-TEST(Validator, TX06_CoatAndFuzz_Error)
+TEST(Validator, TX06_CoatAndFuzz_DifferentFiles_Warns)
 {
     auto ts = makeMinimalValid();
 
@@ -182,18 +185,22 @@ TEST(Validator, TX06_CoatAndFuzz_Error)
 
     auto issues = TextureSetValidator::validate(ts);
 
-    bool found = false;
+    bool warned = false;
+    bool errored = false;
     for (auto& issue : issues)
     {
-        if (issue.severity == ValidationSeverity::Error &&
-            (issue.message.find("TX06") != std::string::npos || issue.message.find("conflict") != std::string::npos ||
-             issue.message.find("Coat") != std::string::npos))
-            found = true;
+        if (issue.message.find("share one NIF slot") == std::string::npos)
+            continue;
+        if (issue.severity == ValidationSeverity::Warning && issue.message.find("Fuzz") != std::string::npos)
+            warned = true;
+        if (issue.severity == ValidationSeverity::Error)
+            errored = true;
     }
-    EXPECT_TRUE(found) << "Expected error about TX06 slot conflict";
+    EXPECT_TRUE(warned) << "Expected a warning naming Fuzz as the export's choice";
+    EXPECT_FALSE(errored) << "Two assignments on the same NIF slot must not be an error";
 }
 
-TEST(Validator, TX07_SubsurfaceAndCoatColor_Error)
+TEST(Validator, TX07_SubsurfaceAndCoatColor_DifferentFiles_Warns)
 {
     auto ts = makeMinimalValid();
 
@@ -213,15 +220,47 @@ TEST(Validator, TX07_SubsurfaceAndCoatColor_Error)
 
     auto issues = TextureSetValidator::validate(ts);
 
-    bool found = false;
+    bool warned = false;
+    bool errored = false;
     for (auto& issue : issues)
     {
-        if (issue.severity == ValidationSeverity::Error &&
-            (issue.message.find("TX07") != std::string::npos || issue.message.find("conflict") != std::string::npos ||
-             issue.message.find("Subsurface") != std::string::npos))
-            found = true;
+        if (issue.message.find("share one NIF slot") == std::string::npos)
+            continue;
+        if (issue.severity == ValidationSeverity::Warning && issue.message.find("Coat Color") != std::string::npos)
+            warned = true;
+        if (issue.severity == ValidationSeverity::Error)
+            errored = true;
     }
-    EXPECT_TRUE(found) << "Expected error about TX07 slot conflict";
+    EXPECT_TRUE(warned) << "Expected a warning naming Coat Color as the export's choice";
+    EXPECT_FALSE(errored) << "Two assignments on the same NIF slot must not be an error";
+}
+
+TEST(Validator, TX07_SubsurfaceAndCoatColor_SameFile_NoIssue)
+{
+    auto ts = makeMinimalValid();
+
+    // One _s file serving both features is the normal arrangement: nothing is dropped, so say nothing.
+    TextureEntry ss;
+    ss.slot = PBRTextureSlot::Subsurface;
+    ss.sourcePath = "C:/textures/shared_s.dds";
+    ss.width = 1024;
+    ss.height = 1024;
+    ts.textures[PBRTextureSlot::Subsurface] = ss;
+
+    TextureEntry cc;
+    cc.slot = PBRTextureSlot::CoatColor;
+    cc.sourcePath = "C:/textures/shared_s.dds";
+    cc.width = 1024;
+    cc.height = 1024;
+    ts.textures[PBRTextureSlot::CoatColor] = cc;
+
+    auto issues = TextureSetValidator::validate(ts);
+
+    for (auto& issue : issues)
+    {
+        EXPECT_EQ(issue.message.find("share one NIF slot"), std::string::npos)
+            << "Same file on both slots should not warn: " << issue.message;
+    }
 }
 
 // ─── Feature without texture warning ───────────────────────

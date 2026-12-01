@@ -125,32 +125,31 @@ void TextureSetValidator::checkFeatureTextures(const PBRTextureSet& ts, std::vec
 
 void TextureSetValidator::checkSlotConflicts(const PBRTextureSet& ts, std::vector<ValidationIssue>& issues)
 {
-    // TX06 is shared by CoatNormalRoughness and Fuzz — can't have both
-    bool hasCNR = ts.textures.find(PBRTextureSlot::CoatNormalRoughness) != ts.textures.end();
-    bool hasFuzz = ts.textures.find(PBRTextureSlot::Fuzz) != ts.textures.end();
-    if (hasCNR && hasFuzz)
+    // TX06 is shared by CoatNormalRoughness and Fuzz, and TX07 by Subsurface and CoatColor. Assigning both is
+    // normal -- one file often serves both features -- and the export resolves the tie with the feature toggles:
+    // Fuzz's path wins over CoatNormalRoughness, CoatColor's over Subsurface. So this is not an error, and it is
+    // only worth a word when the two slots point at DIFFERENT files, because one of them is then dropped.
+    auto warnIfDifferentFiles = [&](PBRTextureSlot winner, const char* winnerName, PBRTextureSlot other,
+                                    const char* otherName)
     {
-        issues.push_back(
-            {ValidationSeverity::Error,
-             "Coat Normal Roughness and Fuzz both assigned — they share NIF slot TX06 and cannot coexist."});
-    }
+        const auto winnerIt = ts.textures.find(winner);
+        const auto otherIt = ts.textures.find(other);
+        if (winnerIt == ts.textures.end() || otherIt == ts.textures.end())
+        {
+            return;
+        }
+        if (winnerIt->second.sourcePath == otherIt->second.sourcePath)
+        {
+            return;
+        }
+        issues.push_back({ValidationSeverity::Warning,
+                          std::format("{} and {} are assigned different files and share one NIF slot; the export uses "
+                                      "{}.",
+                                      winnerName, otherName, winnerName)});
+    };
 
-    // TX07 is shared by Subsurface and CoatColor
-    bool hasSS = ts.textures.find(PBRTextureSlot::Subsurface) != ts.textures.end();
-    bool hasCoat = ts.textures.find(PBRTextureSlot::CoatColor) != ts.textures.end();
-    if (hasSS && hasCoat)
-    {
-        issues.push_back({ValidationSeverity::Error,
-                          "Subsurface and Coat Color both assigned — they share NIF slot TX07 and cannot coexist."});
-    }
-
-    // Feature conflict: fuzz and coat_normal are mutually exclusive
-    if (ts.features.fuzz && ts.features.coatNormal)
-    {
-        issues.push_back(
-            {ValidationSeverity::Warning,
-             "Fuzz and Coat Normal are both enabled — they use the same NIF slot (TX06). Only one will be exported."});
-    }
+    warnIfDifferentFiles(PBRTextureSlot::Fuzz, "Fuzz", PBRTextureSlot::CoatNormalRoughness, "Coat Normal Roughness");
+    warnIfDifferentFiles(PBRTextureSlot::CoatColor, "Coat Color", PBRTextureSlot::Subsurface, "Subsurface");
 }
 
 void TextureSetValidator::checkMatchAliases(const PBRTextureSet& ts, std::vector<ValidationIssue>& issues)
