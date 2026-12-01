@@ -109,7 +109,7 @@ static QLabel* createPlaceholderLabel(const QString& text, QWidget* parent)
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent)
 {
-    setWindowTitle(tr("TruePBR Manager"));
+    setWindowTitle(tr("TruePBR Manager %1").arg(QCoreApplication::applicationVersion()));
     resize(1280, 800);
     setAcceptDrops(true);
 

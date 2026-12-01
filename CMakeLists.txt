@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(TruePBR-Manager VERSION 1.3.0 LANGUAGES CXX)
+project(TruePBR-Manager VERSION 1.3.1 LANGUAGES CXX)
 
 # Releases of this fork are versioned `0P<major>.<minor>.<patch>`. CMake needs plain integers, so the prefix lives here and
 # is prepended only when the string is built (Version.h, the pack name). The numbers follow SemVer and start at the fork
@@ -44,4 +44,15 @@ option(TRUEPBR_BUILD_TESTS "Build unit tests" OFF)
 if(TRUEPBR_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
+endif()
+
+# Windows version resource, generated so the number can never drift from project(VERSION ...).
+# The release convention keeps the 0P prefix in the product string and plain numbers in the
+# numeric fields, which Windows requires to be four parts.
+set(TPBR_PRODUCTVERSION "0P${PROJECT_VERSION}")
+set(TPBR_FILEVERSION_STR "${PROJECT_VERSION}.0")
+string(REPLACE "." "," TPBR_FV_COMMA "${PROJECT_VERSION}.0")
+set(TPBR_FILEVERSION "${TPBR_FV_COMMA}")
+if(MSVC)
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/cmake/version.rc.in" "${CMAKE_CURRENT_BINARY_DIR}/version.rc" @ONLY)
 endif()
