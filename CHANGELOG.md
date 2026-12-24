@@ -10,8 +10,10 @@ behavioural fixes, `PATCH` for a small fix on its own. Upstream's own version nu
 
 **Unsigned BC5 is offered for Normal maps.** A normal map can now be exported as BC5 (unsigned,
 `BC5_UNORM`, key `bc5_linear`) - the two-channel format Community Shaders is adding support for,
-which reconstructs Z - so it halves the size of a BC7 normal. BC7 Linear stays the default and
-nothing in an existing project changes.
+which reconstructs Z. BC5 is the same 8 bits per pixel as BC7, so this is a format choice and not a
+size saving (measured: a 4096x4096 normal with the full mip chain is 22,369,776 B as BC5 and
+22,369,796 B as BC7); only BC4 is half the size, and BC4 cannot hold a normal. BC7 Linear stays the
+default and nothing in an existing project changes.
 
 ### Added
 
@@ -22,9 +24,10 @@ nothing in an existing project changes.
 ### Changed
 
 - **The validator allows BC5 on Normal.** It used to error for BC5 and BC4 alike on the ground
-  that Skyrim and Community Shaders required full RGB normals. BC4 is still an error everywhere
-  (one channel cannot hold a normal), and BC5 on CoatNormalRoughness is still an error because
-  that slot carries roughness in alpha, which BC5 would drop.
+  that Skyrim and Community Shaders required full RGB normals. BC4 is still an error on every slot
+  the compression rule covers - Normal and CoatNormalRoughness (one channel cannot hold a normal;
+  Displacement is BC4 by default and is never checked) - and BC5 on CoatNormalRoughness is still an
+  error because that slot carries roughness in alpha, which BC5 would drop.
 - **The compression name reads `BC5 Linear (unsigned)`** so it is not mistaken for the signed
   BC5_SNORM variant. The stored key is unchanged (`bc5_linear`).
 
@@ -37,6 +40,12 @@ nothing in an existing project changes.
   factory. `DDSUtils::generateMipChain` now enters the apartment itself.
 - **An output DDS without a mip chain is no longer skipped as up to date.** The export check tested
   format and size only, so a mip-0-only file from an older build would have been kept forever.
+
+### Known issue
+
+- The BC4 error message suggests BC7 Linear or BC5 Linear on every slot it can fire on. On
+  CoatNormalRoughness the suggestion should be BC7 Linear or BC3 Linear, because BC5 is rejected
+  there by the next rule. Wording only; the check itself is right. Fixed in the next patch.
 
 A project that selects BC5 for a Normal still loads in 0P1.3.1 and older, but that build does not
 offer BC5 on the Normal slot, so its slot editor resets the slot to BC7 Linear and its validator

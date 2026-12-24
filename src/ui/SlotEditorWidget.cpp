@@ -51,7 +51,8 @@ static std::vector<DDSCompressionMode> allowedCompressionModesForSlot(PBRTexture
 
     case PBRTextureSlot::Normal:
         // BC5 is the two-channel unsigned normal-map format (BC5_UNORM, RG = X/Y); Community Shaders
-        // reconstructs Z. Half the size of BC7, offered beside it rather than replacing it.
+        // reconstructs Z. It is 8 bpp like BC7, so it is a format choice and not a size saving; it is
+        // offered beside BC7 rather than replacing it.
         return {
             DDSCompressionMode::BC7_Linear,
             DDSCompressionMode::BC5_Linear,
@@ -65,7 +66,8 @@ static std::vector<DDSCompressionMode> allowedCompressionModesForSlot(PBRTexture
     case PBRTextureSlot::RMAOS:
     case PBRTextureSlot::CoatNormalRoughness:
         // Both slots are linear data with a fourth channel riding in alpha, which is exactly what BC3 is:
-        // RGB + A at 8 bpp, half of BC7. Roughness-only RMAOS in particular loses nothing while halving.
+        // RGB + A at 8 bpp, the same size as BC7, which is the better quality of the two.
+        // (Only BC1 and BC4 are smaller, at 4 bpp; neither has an alpha channel to carry the fourth map.)
         return {
             DDSCompressionMode::BC7_Linear,
             DDSCompressionMode::BC3_Linear,
@@ -113,8 +115,8 @@ static std::vector<DDSCompressionMode> allowedCompressionModesForTexture(PBRText
 {
     auto modes = allowedCompressionModesForSlot(slot);
 
-    // BC1 goes last: BC3 already halves the size and keeps an alpha channel, so it is the better cut where
-    // the material needs one; BC1 is the option for a map with no fourth channel at all.
+    // BC1 goes last: it is the only smaller format here (4 bpp against BC7's and BC3's 8 bpp) and it has no
+    // alpha channel, so it is the option only for a map with no fourth channel (or none that is needed).
     if (isBC1EligibleColorSlot(slot) && canUseBC1(slot, entry, textureSet))
     {
         modes.insert(modes.begin() + static_cast<std::ptrdiff_t>(modes.size()), DDSCompressionMode::BC1_sRGB);
