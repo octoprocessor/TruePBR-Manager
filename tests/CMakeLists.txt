@@ -83,3 +83,30 @@ target_link_libraries(TruePBR-NormalTests PRIVATE
 )
 
 gtest_discover_tests(TruePBR-NormalTests)
+
+# DDS encode/decode tests. DDSUtils is only compiled into the app (UTIL_SOURCES), not into
+# TruePBR-Core, so this target compiles it directly and links DirectXTex the way the app does.
+find_package(directxtex CONFIG REQUIRED)
+
+add_executable(TruePBR-DDSTests
+    test_DDSUtils.cpp
+    ${CMAKE_SOURCE_DIR}/src/utils/DDSUtils.cpp
+)
+
+set_target_properties(TruePBR-DDSTests PROPERTIES
+    AUTOMOC OFF
+    AUTORCC OFF
+    AUTOUIC OFF
+)
+
+target_include_directories(TruePBR-DDSTests PRIVATE
+    ${CMAKE_SOURCE_DIR}/src
+)
+
+target_link_libraries(TruePBR-DDSTests PRIVATE
+    TruePBR-Core
+    Microsoft::DirectXTex
+    GTest::gtest_main
+)
+
+gtest_discover_tests(TruePBR-DDSTests)

@@ -185,20 +185,31 @@ void TextureSetValidator::checkMatchAliases(const PBRTextureSet& ts, std::vector
 
 void TextureSetValidator::checkCompressionCompatibility(const PBRTextureSet& ts, std::vector<ValidationIssue>& issues)
 {
-    // BC5 and BC4 are RG-only or R-only formats — incompatible with Normal maps which require RGB.
-    // Skyrim and Community Shaders do not support RG-only normal maps.
+    // BC4 holds one channel, which cannot be a normal map. BC5 is the two-channel unsigned format
+    // (BC5_UNORM, RG = X/Y) that Community Shaders reconstructs Z from, so the Normal slot allows it.
+    // CoatNormalRoughness keeps its roughness in alpha, which BC5 has no room for.
     auto checkSlot = [&](PBRTextureSlot slot)
     {
         auto it = ts.exportCompression.find(slot);
         if (it == ts.exportCompression.end())
             return;
 
-        if (it->second == DDSCompressionMode::BC5_Linear || it->second == DDSCompressionMode::BC4_Linear)
+        if (it->second == DDSCompressionMode::BC4_Linear)
         {
             issues.push_back(
                 {ValidationSeverity::Error,
-                 std::format("{} uses {} compression which discards the Blue channel. "
-                             "Skyrim and Community Shaders require full RGB normal maps. Use BC7 Linear instead.",
+                 std::format("{} uses {} compression, which stores one channel and discards the rest of the "
+                             "normal. Use BC7 Linear or BC5 Linear instead.",
+                             slotDisplayName(slot), compressionModeDisplayName(it->second))});
+            return;
+        }
+
+        if (slot == PBRTextureSlot::CoatNormalRoughness && it->second == DDSCompressionMode::BC5_Linear)
+        {
+            issues.push_back(
+                {ValidationSeverity::Error,
+                 std::format("{} uses {} compression, which has no alpha channel for the roughness. "
+                             "Use BC7 Linear or BC3 Linear instead.",
                              slotDisplayName(slot), compressionModeDisplayName(it->second))});
         }
     };

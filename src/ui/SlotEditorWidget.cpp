@@ -50,8 +50,11 @@ static std::vector<DDSCompressionMode> allowedCompressionModesForSlot(PBRTexture
         };
 
     case PBRTextureSlot::Normal:
+        // BC5 is the two-channel unsigned normal-map format (BC5_UNORM, RG = X/Y); Community Shaders
+        // reconstructs Z. Half the size of BC7, offered beside it rather than replacing it.
         return {
             DDSCompressionMode::BC7_Linear,
+            DDSCompressionMode::BC5_Linear,
         };
 
     case PBRTextureSlot::Displacement:

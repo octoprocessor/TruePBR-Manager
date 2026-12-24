@@ -6,6 +6,56 @@ Versions are SemVer with a `0P` prefix, and this line starts at the fork point: 
 behavioural fixes, `PATCH` for a small fix on its own. Upstream's own version numbers are not reused, so `0P1.x` says
 "this fork, after 0.7.0".
 
+## 0P1.4.0 - 2026-12-24
+
+**Unsigned BC5 is offered for Normal maps.** A normal map can now be exported as BC5 (unsigned,
+`BC5_UNORM`, key `bc5_linear`) - the two-channel format Community Shaders is adding support for,
+which reconstructs Z - so it halves the size of a BC7 normal. BC7 Linear stays the default and
+nothing in an existing project changes.
+
+### Added
+
+- **BC5 in the Normal slot's compression list**, after BC7 Linear. The export path already existed
+  (`saveDDS_BC5` writes `DXGI_FORMAT_BC5_UNORM`); it simply was not offered for normals.
+  BC5 is the two normal channels only (RG = X/Y, unsigned); it has no room for alpha.
+
+### Changed
+
+- **The validator allows BC5 on Normal.** It used to error for BC5 and BC4 alike on the ground
+  that Skyrim and Community Shaders required full RGB normals. BC4 is still an error everywhere
+  (one channel cannot hold a normal), and BC5 on CoatNormalRoughness is still an error because
+  that slot carries roughness in alpha, which BC5 would drop.
+- **The compression name reads `BC5 Linear (unsigned)`** so it is not mistaken for the signed
+  BC5_SNORM variant. The stored key is unchanged (`bc5_linear`).
+
+### Fixed
+
+- **Mip generation no longer depends on the calling thread having COM.** DirectXTex builds the mip
+  chain through WIC, and creating the WIC factory fails without a COM apartment on the calling
+  thread (`DDS mipmap generation failed: 0x80004002`). Export runs on a worker thread that has
+  none, so it only worked when some earlier GUI-thread encode had already created the cached WIC
+  factory. `DDSUtils::generateMipChain` now enters the apartment itself.
+- **An output DDS without a mip chain is no longer skipped as up to date.** The export check tested
+  format and size only, so a mip-0-only file from an older build would have been kept forever.
+
+A project that selects BC5 for a Normal still loads in 0P1.3.1 and older, but that build does not
+offer BC5 on the Normal slot, so its slot editor resets the slot to BC7 Linear and its validator
+would block the export until it is.
+
+## 0P1.3.1 - 2026-12-01
+
+- The exe carries its own version resource (product `0P1.3.1`, file `1.3.1.0`) generated from
+  `project(VERSION)`, so it cannot drift, and the title bar shows the version.
+
+## 0P1.3.0 - 2026-12-01
+
+- **TextureSetValidator gains alias and compression-format rules**, with tests.
+- **ChannelPacker, ModExporter, PBRTextureSet and SlotEditorWidget follow those rules** - BC3 is
+  offered for the linear slots (rmaos, coat normal/roughness), BC1 last for colour slots with no
+  alpha, and the exporter and channel packer handle BC3 Linear.
+- **A core-only test target** (`TruePBR-CoreTests`), because `TruePBR-Tests` does not link in this
+  tree.
+
 ## 0P1.2.0 - 2026-11-21
 
 Adds the authoring passes that were still manual, and makes the feature flags authoritative

@@ -607,6 +607,10 @@ Current defaults from the code:
 | RMAOS | BC7 Linear |
 | CoatNormalRoughness | BC7 Linear |
 
+The Normal slot also offers **BC5 Linear (unsigned)** (`bc5_linear`, `DXGI_FORMAT_BC5_UNORM`): the
+two normal channels, with Community Shaders reconstructing Z. BC4 is rejected on a normal slot and
+BC5 is rejected on CoatNormalRoughness, which keeps its roughness in alpha.
+
 ## 9. UI Architecture
 
 ### 9.1 Main window

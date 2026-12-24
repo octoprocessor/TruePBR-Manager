@@ -3,6 +3,8 @@
 #include <DirectXTex.h>
 #include "utils/Log.h"
 
+#include <objbase.h>
+
 #include <algorithm>
 #include <cstring>
 #include <fstream>
@@ -122,6 +124,13 @@ static DirectX::TEX_ALPHA_MODE detectAlphaMode(const uint8_t* rgbaPixels, int wi
 
 static bool generateMipChain(const DirectX::ScratchImage& source, DirectX::ScratchImage& mipChain)
 {
+    // DirectXTex builds the chain through WIC, and creating the WIC factory needs COM on the calling
+    // thread. Export runs on a worker thread that has none (only Qt's GUI thread calls OleInitialize),
+    // so enter an apartment here. A thread that already has one is told RPC_E_CHANGED_MODE and keeps
+    // its own. Not paired with CoUninitialize on purpose: DirectXTex caches the WIC factory for the
+    // whole process, so the apartment it was created in has to outlive every later call.
+    CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+
     HRESULT hr = DirectX::GenerateMipMaps(source.GetImages(), source.GetImageCount(), source.GetMetadata(),
                                           DirectX::TEX_FILTER_DEFAULT, 0, mipChain);
 

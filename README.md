@@ -274,6 +274,7 @@ translations/   JSON translation files (en.json, zh_CN.json, ...)
 - Projects are saved as JSON with the `.tpbr` extension.
 - RMAOS source mode is persisted per texture set as either packed or split-channel mode.
 - Export compression can be overridden per slot and is stored in the project file.
+- Normal maps can also be exported as BC5 Linear (unsigned) - `DXGI_FORMAT_BC5_UNORM`, the two normal channels with Community Shaders reconstructing Z - beside the default BC7 Linear.
 - Export size can be overridden per slot (power-of-two downscale).
 - Slot path overrides allow custom PGPatcher `slotN` export paths per texture set.
 - Alpha mode is detected during import and influences available compression options (BC1 requires no alpha).

@@ -347,20 +347,17 @@ TEST(Validator, ValidAliases_NoAliasWarnings)
 
 // ─── Compression compatibility ─────────────────────────────
 
-TEST(Validator, NormalBC5_Error)
+TEST(Validator, NormalBC5_Allowed)
 {
     auto ts = makeMinimalValid();
     ts.exportCompression[PBRTextureSlot::Normal] = DDSCompressionMode::BC5_Linear;
 
     auto issues = TextureSetValidator::validate(ts);
-    bool found = false;
     for (auto& issue : issues)
     {
-        if (issue.severity == ValidationSeverity::Error && issue.message.find("Normal") != std::string::npos &&
-            issue.message.find("BC5") != std::string::npos)
-            found = true;
+        if (issue.severity == ValidationSeverity::Error && issue.message.find("BC5") != std::string::npos)
+            FAIL() << "BC5 is allowed on the Normal slot (Community Shaders reconstructs Z): " << issue.message;
     }
-    EXPECT_TRUE(found) << "Expected error about BC5 on Normal slot";
 }
 
 TEST(Validator, NormalBC4_Error)

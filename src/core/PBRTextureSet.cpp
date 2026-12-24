@@ -99,7 +99,7 @@ const char* compressionModeDisplayName(DDSCompressionMode mode)
     case DDSCompressionMode::BC6H_UF16:
         return "BC6H UF16";
     case DDSCompressionMode::BC5_Linear:
-        return "BC5 Linear";
+        return "BC5 Linear (unsigned)";
     case DDSCompressionMode::BC4_Linear:
         return "BC4 Linear";
     case DDSCompressionMode::BC1_sRGB:

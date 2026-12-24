@@ -346,6 +346,11 @@ static bool isOutputUpToDate(const fs::path& sourcePath, const fs::path& outputP
     if (!ddsFormatMatchesCompressionMode(info.dxgiFormat, compressionMode))
         return false;
 
+    // A mip-0-only output is stale: compressAndSave always builds a full mip chain, so one without
+    // was written by an older build and would otherwise be skipped forever by the up-to-date check.
+    if (info.mipLevels <= 1 && (info.width > 1 || info.height > 1))
+        return false;
+
     // Check dimensions if a specific export size was requested
     if (targetWidth > 0 && targetHeight > 0)
     {
