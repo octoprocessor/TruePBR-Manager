@@ -413,4 +413,55 @@ PBRFeatureFlags normaliseFeatureFlags(PBRFeatureFlags flags)
     return flags;
 }
 
+void copyEntries(const PBRTextureSet& from, PBRTextureSet& to, const CopyEntriesOptions& options)
+{
+    if (options.settings)
+    {
+        to.features = from.features;
+        to.params = from.params;
+        to.exportSize = from.exportSize;
+        to.exportCompression = from.exportCompression;
+        to.slotPathOverrides = from.slotPathOverrides;
+        to.rmaosSourceMode = from.rmaosSourceMode;
+        to.coatSourceMode = from.coatSourceMode;
+        to.flipNormalG = from.flipNormalG;
+        to.flipNormalGAuto = from.flipNormalGAuto;
+        to.flipCoatNormalG = from.flipCoatNormalG;
+        to.flipCoatNormalGAuto = from.flipCoatNormalGAuto;
+    }
+
+    for (const auto slot : options.textureSlots)
+    {
+        const auto it = from.textures.find(slot);
+        if (it == from.textures.end())
+            to.textures.erase(slot);
+        else
+            to.textures[slot] = it->second;
+    }
+
+    if (options.channelMaps)
+        to.channelMaps = from.channelMaps;
+
+    if (options.coatMaps)
+        to.coatMaps = from.coatMaps;
+
+    if (options.metadata)
+    {
+        to.tags = from.tags;
+        to.notes = from.notes;
+    }
+}
+
+CopyEntriesOptions allEntries(const PBRTextureSet& from)
+{
+    CopyEntriesOptions options;
+    options.settings = true;
+    for (const auto& [slot, entry] : from.textures)
+        options.textureSlots.push_back(slot);
+    options.channelMaps = true;
+    options.coatMaps = true;
+    options.metadata = true;
+    return options;
+}
+
 } // namespace tpbr

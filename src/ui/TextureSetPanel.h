@@ -28,6 +28,7 @@ class TextureSetPanel : public QWidget
     void addRequested();
     void renameRequested(int index);
     void duplicateRequested(int index);
+    void copyRequested(int index);
     void removeRequested(int index);
 
   private:
@@ -35,6 +36,7 @@ class TextureSetPanel : public QWidget
     QPushButton* m_addButton = nullptr;
     QPushButton* m_renameButton = nullptr;
     QPushButton* m_duplicateButton = nullptr;
+    QPushButton* m_copyButton = nullptr;
     QPushButton* m_removeButton = nullptr;
 
     void setupUI();

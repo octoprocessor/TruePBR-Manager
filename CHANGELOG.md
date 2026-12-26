@@ -6,29 +6,44 @@ Versions are SemVer with a `0P` prefix, and this line starts at the fork point: 
 behavioural fixes, `PATCH` for a small fix on its own. Upstream's own version numbers are not reused, so `0P1.x` says
 "this fork, after 0.7.0".
 
-## 0P1.4.1 - 2026-12-25
+## 0P1.5.0 - 2026-12-25
 
-**A renamed set keeps its folder in the exported `rename`.** PGPatcher replaces the whole path that
-`match_diffuse` matched with `rename`, so when the matched texture sat in a folder and the set was named
-differently, the export asked the patcher for `textures\pbr\<name>` instead of the folder the export
-itself had just written the files into (`textures\pbr\<match folder>\<name>`).
+**Copy entries from one texture set into others, and Duplicate asks for the name first.** This is the last new
+feature planned before the app's own layout work (see the roadmap).
 
 ### Added
 
+- **Copy to...** on the texture set list. Pick one or more target sets and what to carry over:
+  - **Settings only** - feature flags, parameters, export sizes, export formats, slot path overrides, the RMAOS
+    and coat source modes and the normal-flip decisions;
+  - **Selected input files** - any subset of the source set's slots, plus the split RMAOS channel maps and the
+    two-file coat inputs when the source has them;
+  - **Everything** - settings, every input file, and the tags and notes.
+  The source's identity is never copied: name, match path, match mode, match aliases and landscape EDIDs stay
+  with the destination. A copied slot takes the source's state, so a slot the source has no file in is cleared
+  on the target. `copyEntries()` and `allEntries()` are in core with unit tests.
 - **The export reports maps that share content.** After the export the exporter hashes the DDS files it wrote and
   writes `<outputModFolder>.shared_maps.txt` beside the mod folder (never inside it), one row per file grouped by
   content, and logs one line per group. Sets that export identical bytes can share one authored source; the game
   still needs both file names on disk.
 
+### Changed
+
+- **Duplicate now prompts for the new name** (pre-filled with `<name> (Copy)`) instead of inserting the copy and
+  leaving the rename to you. A name that is already taken is refused with a message and nothing is duplicated.
+
 ### Fixed
 
-- **`rename` now carries the folder of the matched texture** - `landscape\VolcanicTundraGravel01` rather
-  than `VolcanicTundraGravel01`. Measured on a 31-set export: 16 of 70 entries wrote a bare stem and 5 of
-  them set no slots of their own, so the patched mesh asked for `textures\pbr\volcanictundragravel01.dds`
-  and nothing provides that path. A set whose name equals the matched file is unchanged (no `rename`), and
-  a match with no folder stays bare.
+- **A renamed set keeps its folder in the exported `rename`.** PGPatcher replaces the whole path that
+  `match_diffuse` matched with `rename`, so when the matched texture sat in a folder and the set was named
+  differently, the export asked the patcher for `textures\pbr\<name>` instead of the folder the export
+  itself had just written the files into (`textures\pbr\<match folder>\<name>`). `rename` now carries the
+  folder - `landscape\VolcanicTundraGravel01` rather than `VolcanicTundraGravel01`. Measured on a 31-set
+  export: 16 of 70 entries wrote a bare stem, 5 of them set no slots of their own, so the patched mesh asked
+  for `textures\pbr\volcanictundragravel01.dds`, which nothing provides. A set whose name equals the matched
+  file is unchanged (no `rename`), and a match with no folder stays bare.
 - **The BC4 error suggests a format the slot can use**: BC7 Linear or BC5 Linear on Normal, BC7 Linear or BC3
-  Linear on CoatNormalRoughness (BC5 has no alpha channel for the roughness). Wording only.
+  Linear on CoatNormalRoughness (BC5 has no alpha channel for the roughness).
 
 ## 0P1.4.0 - 2026-12-24
 

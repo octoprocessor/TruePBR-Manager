@@ -9,6 +9,7 @@
 #include "core/TranslationManager.h"
 #include "core/VanillaConverter.h"
 #include "utils/ImageUtils.h"
+#include "ui/CopyEntriesDialog.h"
 #include "ui/FeatureTogglePanel.h"
 #include "ui/ParameterPanel.h"
 #include "ui/SlotEditorWidget.h"
@@ -25,6 +26,7 @@
 #include "utils/ImageUtils.h"
 #include "utils/TextureCache.h"
 #include <QApplication>
+#include <algorithm>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QColorDialog>
@@ -856,6 +858,7 @@ void MainWindow::setupCentralWidget()
     connect(m_textureSetPanel, &TextureSetPanel::addRequested, this, &MainWindow::onAddTextureSet);
     connect(m_textureSetPanel, &TextureSetPanel::renameRequested, this, &MainWindow::onRenameTextureSet);
     connect(m_textureSetPanel, &TextureSetPanel::duplicateRequested, this, &MainWindow::onDuplicateTextureSet);
+    connect(m_textureSetPanel, &TextureSetPanel::copyRequested, this, &MainWindow::onCopyEntries);
     connect(m_textureSetPanel, &TextureSetPanel::removeRequested, this, &MainWindow::onRemoveTextureSet);
     connect(m_slotEditor, &SlotEditorWidget::importRequested, this, &MainWindow::onImportTexture);
     connect(m_slotEditor, &SlotEditorWidget::importChannelRequested, this, &MainWindow::onImportChannel);
@@ -1327,16 +1330,73 @@ void MainWindow::onRenameTextureSet(int index)
 void MainWindow::onDuplicateTextureSet(int index)
 {
     if (index < 0 || index >= static_cast<int>(m_project.textureSets.size()))
+    {
         return;
+    }
+
+    const QString sourceName = QString::fromStdString(m_project.textureSets[index].name);
+    bool ok = false;
+    const QString newName = QInputDialog::getText(this, tr("Duplicate Texture Set"), tr("Name for the copy:"),
+                                                  QLineEdit::Normal, sourceName + " (Copy)", &ok)
+                                .trimmed();
+    if (!ok || newName.isEmpty())
+    {
+        return;
+    }
+
+    const std::string name = newName.toStdString();
+    const bool taken = std::any_of(m_project.textureSets.begin(), m_project.textureSets.end(),
+                                   [&](const PBRTextureSet& ts) { return ts.name == name; });
+    if (taken)
+    {
+        QMessageBox::warning(this, tr("Duplicate Texture Set"),
+                             tr("A texture set named '%1' already exists. Nothing was duplicated.").arg(newName));
+        return;
+    }
 
     PBRTextureSet clone = m_project.textureSets[index];
-    clone.name += " (Copy)";
+    clone.name = name;
     m_project.textureSets.insert(m_project.textureSets.begin() + index + 1, std::move(clone));
     m_currentSetIndex = index + 1;
     refreshUI();
     onTextureSetSelected(m_currentSetIndex);
-    statusBar()->showMessage(
-        tr("Duplicated texture set: %1").arg(QString::fromStdString(m_project.textureSets[m_currentSetIndex].name)));
+    statusBar()->showMessage(tr("Duplicated texture set as: %1").arg(newName));
+}
+
+void MainWindow::onCopyEntries(int index)
+{
+    if (index < 0 || index >= static_cast<int>(m_project.textureSets.size()) ||
+        m_project.textureSets.size() < 2)
+    {
+        return;
+    }
+
+    CopyEntriesDialog dialog(m_project.textureSets, index, this);
+    if (dialog.exec() != QDialog::Accepted)
+    {
+        return;
+    }
+
+    const auto targets = dialog.targetIndices();
+    const auto options = dialog.options();
+    if (targets.empty())
+    {
+        return;
+    }
+
+    const PBRTextureSet& source = m_project.textureSets[index];
+    for (const int target : targets)
+    {
+        if (target >= 0 && target < static_cast<int>(m_project.textureSets.size()) && target != index)
+        {
+            copyEntries(source, m_project.textureSets[target], options);
+        }
+    }
+
+    refreshUI();
+    onTextureSetSelected(m_currentSetIndex);
+    statusBar()->showMessage(tr("Copied from %1 to %n texture set(s)", "", static_cast<int>(targets.size()))
+                                 .arg(QString::fromStdString(source.name)));
 }
 
 void MainWindow::onRemoveTextureSet(int index)

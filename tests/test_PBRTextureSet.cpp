@@ -161,3 +161,132 @@ TEST(PBRTextureSet, ExportSizeOptions_NonSquare)
     EXPECT_EQ(opts[0].first, 2048);
     EXPECT_EQ(opts[0].second, 1024);
 }
+
+// ─── copyEntries ────────────────────────────────────────────
+
+namespace
+{
+PBRTextureSet makeCopySource()
+{
+    PBRTextureSet ts;
+    ts.name = "DirtSnow";
+    ts.matchTexture = "landscape\\dirtsnow";
+    ts.features.parallax = true;
+    ts.features.fuzz = true;
+    ts.params.displacementScale = 0.75f;
+    ts.params.fuzzWeight = 0.5f;
+    ts.exportCompression[PBRTextureSlot::Normal] = DDSCompressionMode::BC5_Linear;
+    ts.exportSize[PBRTextureSlot::RMAOS] = {512, 512};
+    ts.slotPathOverrides[PBRTextureSlot::Diffuse] = "textures\\pbr\\custom\\dirtsnow.dds";
+    ts.textures[PBRTextureSlot::Diffuse].sourcePath = "D:\\src\\dirtsnow.png";
+    ts.textures[PBRTextureSlot::Normal].sourcePath = "D:\\src\\dirtsnow_n.png";
+    ts.channelMaps[ChannelMap::Roughness].sourcePath = "D:\\src\\dirtsnow_r.png";
+    ts.coatMaps.normalPath = "D:\\src\\dirtsnow_cn.png";
+    ts.coatMaps.roughnessPath = "D:\\src\\dirtsnow_cr.png";
+    ts.tags = "snow";
+    ts.notes = "from source";
+    return ts;
+}
+
+PBRTextureSet makeCopyTarget()
+{
+    PBRTextureSet ts;
+    ts.name = "DirtSpring";
+    ts.matchTexture = "landscape\\dirtspring";
+    ts.matchAliases.push_back({"landscape\\dirtspringalias", TextureMatchMode::Auto});
+    ts.landscapeEdids.push_back("LandscapeDirtSpring");
+    ts.textures[PBRTextureSlot::RMAOS].sourcePath = "D:\\src\\keep_rmaos.png";
+    ts.params.displacementScale = 0.1f;
+    return ts;
+}
+} // namespace
+
+TEST(PBRTextureSet, CopyEntries_SettingsOnlyKeepsIdentityAndFiles)
+{
+    const auto src = makeCopySource();
+    auto dst = makeCopyTarget();
+
+    CopyEntriesOptions opts;
+    opts.settings = true;
+    copyEntries(src, dst, opts);
+
+    EXPECT_FLOAT_EQ(dst.params.displacementScale, 0.75f);
+    EXPECT_TRUE(dst.features.fuzz);
+    EXPECT_EQ(dst.exportCompression.at(PBRTextureSlot::Normal), DDSCompressionMode::BC5_Linear);
+    EXPECT_EQ(dst.exportSize.at(PBRTextureSlot::RMAOS).first, 512);
+    EXPECT_EQ(dst.slotPathOverrides.at(PBRTextureSlot::Diffuse), "textures\\pbr\\custom\\dirtsnow.dds");
+    // identity and the target's own files are untouched
+    EXPECT_EQ(dst.name, "DirtSpring");
+    EXPECT_EQ(dst.matchTexture, "landscape\\dirtspring");
+    EXPECT_EQ(dst.matchAliases.size(), 1u);
+    EXPECT_EQ(dst.landscapeEdids.size(), 1u);
+    EXPECT_FALSE(dst.textures.contains(PBRTextureSlot::Diffuse));
+    EXPECT_EQ(dst.textures.at(PBRTextureSlot::RMAOS).sourcePath.string(), "D:\\src\\keep_rmaos.png");
+}
+
+TEST(PBRTextureSet, CopyEntries_SelectedSlotsOnly)
+{
+    const auto src = makeCopySource();
+    auto dst = makeCopyTarget();
+
+    CopyEntriesOptions opts;
+    opts.textureSlots = {PBRTextureSlot::Normal, PBRTextureSlot::Diffuse};
+    copyEntries(src, dst, opts);
+
+    EXPECT_EQ(dst.textures.at(PBRTextureSlot::Normal).sourcePath.string(), "D:\\src\\dirtsnow_n.png");
+    EXPECT_EQ(dst.textures.at(PBRTextureSlot::Diffuse).sourcePath.string(), "D:\\src\\dirtsnow.png");
+    // not selected: the target keeps its own slot and does not gain one the source lacks
+    EXPECT_EQ(dst.textures.at(PBRTextureSlot::RMAOS).sourcePath.string(), "D:\\src\\keep_rmaos.png");
+    EXPECT_FALSE(dst.textures.contains(PBRTextureSlot::Displacement));
+    // settings were not asked for
+    EXPECT_FLOAT_EQ(dst.params.displacementScale, 0.1f);
+    // channel and coat maps are not part of a slot copy
+    EXPECT_TRUE(dst.channelMaps.empty());
+    EXPECT_FALSE(dst.coatMaps.valid());
+}
+
+TEST(PBRTextureSet, CopyEntries_SelectedEmptySlotClearsTheTarget)
+{
+    const auto src = makeCopySource();
+    auto dst = makeCopyTarget();
+
+    CopyEntriesOptions opts;
+    opts.textureSlots = {PBRTextureSlot::RMAOS}; // the source has no RMAOS file
+    copyEntries(src, dst, opts);
+
+    EXPECT_FALSE(dst.textures.contains(PBRTextureSlot::RMAOS));
+}
+
+TEST(PBRTextureSet, CopyEntries_AllCopiesEverythingButIdentity)
+{
+    const auto src = makeCopySource();
+    auto dst = makeCopyTarget();
+
+    copyEntries(src, dst, allEntries(src));
+
+    EXPECT_FLOAT_EQ(dst.params.displacementScale, 0.75f);
+    EXPECT_FLOAT_EQ(dst.params.fuzzWeight, 0.5f);
+    EXPECT_TRUE(dst.features.parallax);
+    EXPECT_EQ(dst.textures.at(PBRTextureSlot::Diffuse).sourcePath.string(), "D:\\src\\dirtsnow.png");
+    EXPECT_EQ(dst.channelMaps.at(ChannelMap::Roughness).sourcePath.string(), "D:\\src\\dirtsnow_r.png");
+    EXPECT_TRUE(dst.coatMaps.valid());
+    EXPECT_EQ(dst.tags, "snow");
+    EXPECT_EQ(dst.notes, "from source");
+    // identity stays with the destination
+    EXPECT_EQ(dst.name, "DirtSpring");
+    EXPECT_EQ(dst.matchTexture, "landscape\\dirtspring");
+    EXPECT_EQ(dst.matchAliases.size(), 1u);
+    EXPECT_EQ(dst.landscapeEdids.size(), 1u);
+}
+
+TEST(PBRTextureSet, CopyEntries_AllSlotsCoversEverySourceSlot)
+{
+    const auto src = makeCopySource();
+    const auto opts = allEntries(src);
+
+    EXPECT_TRUE(opts.settings);
+    ASSERT_EQ(opts.textureSlots.size(), 2u);
+    EXPECT_TRUE(opts.channelMaps);
+    EXPECT_TRUE(opts.coatMaps);
+    EXPECT_TRUE(opts.metadata);
+}

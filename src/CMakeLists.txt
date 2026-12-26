@@ -33,6 +33,8 @@ set(CORE_SOURCES
 set(UI_SOURCES
     ui/TexturePreviewWidget.h
     ui/TexturePreviewWidget.cpp
+    ui/CopyEntriesDialog.h
+    ui/CopyEntriesDialog.cpp
     ui/TextureSetPanel.h
     ui/TextureSetPanel.cpp
     ui/SlotEditorWidget.h

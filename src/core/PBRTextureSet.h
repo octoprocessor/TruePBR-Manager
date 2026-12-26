@@ -357,4 +357,36 @@ struct PBRTextureSet
     std::string notes;
 };
 
+// ─── Copying between sets ──────────────────────────────────
+
+/// What a copy from one texture set into another carries over.
+///
+/// The set's identity is never part of a copy: name, matchTexture, matchMode, matchAliases and landscapeEdids
+/// belong to the destination and stay there.
+struct CopyEntriesOptions
+{
+    /// Feature flags, parameters, export sizes, export compression, slot path overrides, the RMAOS and coat
+    /// source modes and the normal-flip decisions.
+    bool settings = false;
+
+    /// Input files, one slot at a time. A listed slot takes the source's state: its file is copied, and a slot the
+    /// source has no file in is cleared on the destination.
+    std::vector<PBRTextureSlot> textureSlots;
+
+    /// The split RMAOS channel maps (only read while rmaosSourceMode is SeparateChannels).
+    bool channelMaps = false;
+
+    /// The two-file coat inputs (only read while coatSourceMode is SeparateMaps).
+    bool coatMaps = false;
+
+    /// Tags and notes.
+    bool metadata = false;
+};
+
+/// Copy the chosen settings and/or input files from `from` into `to`.
+void copyEntries(const PBRTextureSet& from, PBRTextureSet& to, const CopyEntriesOptions& options);
+
+/// Everything a copy can carry: settings, every slot, the channel and coat maps, and the metadata.
+CopyEntriesOptions allEntries(const PBRTextureSet& from);
+
 } // namespace tpbr
