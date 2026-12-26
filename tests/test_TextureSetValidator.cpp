@@ -392,6 +392,24 @@ TEST(Validator, CoatNormalBC5_Error)
     EXPECT_TRUE(found) << "Expected error about BC5 on CoatNormalRoughness slot";
 }
 
+TEST(Validator, CoatNormalBC4_ErrorSuggestsBC3NotBC5)
+{
+    auto ts = makeMinimalValid();
+    ts.exportCompression[PBRTextureSlot::CoatNormalRoughness] = DDSCompressionMode::BC4_Linear;
+
+    auto issues = TextureSetValidator::validate(ts);
+    bool found = false;
+    for (auto& issue : issues)
+    {
+        if (issue.severity != ValidationSeverity::Error || issue.message.find("BC4") == std::string::npos)
+            continue;
+        found = true;
+        EXPECT_NE(issue.message.find("BC3"), std::string::npos) << issue.message;
+        EXPECT_EQ(issue.message.find("Use BC7 Linear or BC5 Linear"), std::string::npos) << issue.message;
+    }
+    EXPECT_TRUE(found) << "Expected error about BC4 on CoatNormalRoughness slot";
+}
+
 TEST(Validator, NormalBC7_NoCompressionError)
 {
     auto ts = makeMinimalValid();

@@ -196,11 +196,15 @@ void TextureSetValidator::checkCompressionCompatibility(const PBRTextureSet& ts,
 
         if (it->second == DDSCompressionMode::BC4_Linear)
         {
+            // BC5 holds the two normal channels, so it is only a valid suggestion on Normal; CoatNormalRoughness
+            // keeps its roughness in alpha, and BC3 / BC7 are the alternatives that carry alpha.
+            const char* suggestion = slot == PBRTextureSlot::Normal ? "BC7 Linear or BC5 Linear"
+                                                                   : "BC7 Linear or BC3 Linear";
             issues.push_back(
                 {ValidationSeverity::Error,
                  std::format("{} uses {} compression, which stores one channel and discards the rest of the "
-                             "normal. Use BC7 Linear or BC5 Linear instead.",
-                             slotDisplayName(slot), compressionModeDisplayName(it->second))});
+                             "normal. Use {} instead.",
+                             slotDisplayName(slot), compressionModeDisplayName(it->second), suggestion)});
             return;
         }
 

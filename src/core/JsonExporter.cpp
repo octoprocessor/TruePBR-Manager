@@ -122,6 +122,20 @@ static std::string normalizeJsonPath(const fs::path& path)
     return result;
 }
 
+// PGPatcher replaces the whole matched path with "rename" (PatcherMeshShaderTruePBR::insertTruePBRData), so the folder
+// of matchTexture has to be part of it: a bare stem lands on textures\pbr\gravel instead of the folder
+// exportedRelativePath writes the files to. Empty when the set is not renamed.
+static std::string renamedMatchPath(const PBRTextureSet& ts)
+{
+    const std::string renamed = renamedMatchBase(ts);
+    if (renamed.empty())
+    {
+        return {};
+    }
+    const fs::path parent = fs::path(ts.matchTexture).parent_path();
+    return normalizeJsonPath(parent.empty() ? fs::path(renamed) : parent / renamed);
+}
+
 static bool hasTextureAssignment(const PBRTextureSet& ts, PBRTextureSlot slot)
 {
     auto it = ts.textures.find(slot);
@@ -249,10 +263,10 @@ static json serializeEntryToJson(const PBRTextureSet& ts)
         entry["texture"] = ts.matchTexture;
     }
 
-    const std::string renameBase = renamedMatchBase(ts);
-    if (!renameBase.empty())
+    const std::string renamePath = renamedMatchPath(ts);
+    if (!renamePath.empty())
     {
-        entry["rename"] = renameBase;
+        entry["rename"] = renamePath;
     }
 
     if (!hasExportedSlot(ts, PBRTextureSlot::Diffuse))

@@ -36,6 +36,39 @@ TEST(JsonExporter, Multilayer_FalseIsOmitted)
     EXPECT_EQ(out.find("\"multilayer\""), std::string::npos) << out;
 }
 
+// PGPatcher replaces the whole matched path with "rename", so a bare stem dropped the folder the export had just
+// written the files into (textures\pbr\gravel instead of textures\pbr\landscape\gravel).
+
+TEST(JsonExporter, Rename_KeepsMatchFolder)
+{
+    PBRTextureSet ts;
+    ts.name = "VolcanicTundraGravel01_clean";
+    ts.matchTexture = "landscape\\volcanicTundraGravel01";
+
+    const std::string out = JsonExporter::serializeEntry(ts);
+    EXPECT_NE(out.find("\"rename\": \"landscape\\\\VolcanicTundraGravel01_clean\""), std::string::npos) << out;
+}
+
+TEST(JsonExporter, Rename_OmittedWhenNameMatchesMatchStem)
+{
+    PBRTextureSet ts;
+    ts.name = "volcanicTundraGravel01";
+    ts.matchTexture = "landscape\\volcanicTundraGravel01";
+
+    const std::string out = JsonExporter::serializeEntry(ts);
+    EXPECT_EQ(out.find("\"rename\""), std::string::npos) << out;
+}
+
+TEST(JsonExporter, Rename_MatchWithoutFolderStaysBare)
+{
+    PBRTextureSet ts;
+    ts.name = "rock01_pbr";
+    ts.matchTexture = "rock01";
+
+    const std::string out = JsonExporter::serializeEntry(ts);
+    EXPECT_NE(out.find("\"rename\": \"rock01_pbr\""), std::string::npos) << out;
+}
+
 TEST(ModImporter, Multilayer_ReadFromJsonWithoutCoatFlags)
 {
     // Before the fix the importer could only infer the flag from the coat flags, so a set that had multilayer on and no

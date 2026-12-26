@@ -6,6 +6,30 @@ Versions are SemVer with a `0P` prefix, and this line starts at the fork point: 
 behavioural fixes, `PATCH` for a small fix on its own. Upstream's own version numbers are not reused, so `0P1.x` says
 "this fork, after 0.7.0".
 
+## 0P1.4.1 - 2026-12-25
+
+**A renamed set keeps its folder in the exported `rename`.** PGPatcher replaces the whole path that
+`match_diffuse` matched with `rename`, so when the matched texture sat in a folder and the set was named
+differently, the export asked the patcher for `textures\pbr\<name>` instead of the folder the export
+itself had just written the files into (`textures\pbr\<match folder>\<name>`).
+
+### Added
+
+- **The export reports maps that share content.** After the export the exporter hashes the DDS files it wrote and
+  writes `<outputModFolder>.shared_maps.txt` beside the mod folder (never inside it), one row per file grouped by
+  content, and logs one line per group. Sets that export identical bytes can share one authored source; the game
+  still needs both file names on disk.
+
+### Fixed
+
+- **`rename` now carries the folder of the matched texture** - `landscape\VolcanicTundraGravel01` rather
+  than `VolcanicTundraGravel01`. Measured on a 31-set export: 16 of 70 entries wrote a bare stem and 5 of
+  them set no slots of their own, so the patched mesh asked for `textures\pbr\volcanictundragravel01.dds`
+  and nothing provides that path. A set whose name equals the matched file is unchanged (no `rename`), and
+  a match with no folder stays bare.
+- **The BC4 error suggests a format the slot can use**: BC7 Linear or BC5 Linear on Normal, BC7 Linear or BC3
+  Linear on CoatNormalRoughness (BC5 has no alpha channel for the roughness). Wording only.
+
 ## 0P1.4.0 - 2026-12-24
 
 **Unsigned BC5 is offered for Normal maps.** A normal map can now be exported as BC5 (unsigned,

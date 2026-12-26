@@ -7,7 +7,10 @@
 #include "utils/ImageUtils.h"
 #include "utils/TextureCache.h"
 
+#include <algorithm>
 #include <filesystem>
+#include <fstream>
+#include <set>
 #include <dxgiformat.h>
 #include <mutex>
 #include <unordered_map>
@@ -281,6 +284,102 @@ static bool saveTextureWithCompression(const fs::path& outputPath, PBRTextureSlo
     }
 
     return false;
+}
+
+// Two sets that export the same map bytes are one authored map under two names. The game resolves a
+// texture by path, so both files have to exist; what must not drift is the SOURCE. Record the pairs
+// at export so the sharing can be written into the project instead of being rediscovered by hash.
+static std::string exportedContentKey(const fs::path& path)
+{
+    std::error_code ec;
+    const auto size = fs::file_size(path, ec);
+    if (ec)
+        return {};
+    std::ifstream in(path, std::ios::binary);
+    if (!in)
+        return {};
+
+    uint64_t hash = 1469598103934665603ULL;
+    std::vector<char> buf(1 << 16);
+    while (in)
+    {
+        in.read(buf.data(), static_cast<std::streamsize>(buf.size()));
+        for (std::streamsize i = 0; i < in.gcount(); ++i)
+        {
+            hash ^= static_cast<unsigned char>(buf[static_cast<size_t>(i)]);
+            hash *= 1099511628211ULL;
+        }
+    }
+
+    char hex[32] = {};
+    std::snprintf(hex, sizeof(hex), "%016llx", static_cast<unsigned long long>(hash));
+    return std::string(hex) + ":" + std::to_string(size);
+}
+
+// Groups the exported DDS files by content and reports every group that spans more than one basename.
+// Writes <outputModFolder>.shared_maps.txt beside the mod folder (never inside it) and logs one line
+// per group. Returns the number of groups found.
+static int reportSharedExports(const Project& project)
+{
+    const auto texturesDir = project.outputModFolder / "textures";
+    std::error_code ec;
+    if (!fs::is_directory(texturesDir, ec))
+        return 0;
+
+    std::unordered_map<std::string, std::vector<std::string>> byContent;
+    for (auto it = fs::recursive_directory_iterator(texturesDir, ec); !ec && it != fs::recursive_directory_iterator();
+         it.increment(ec))
+    {
+        if (!it->is_regular_file(ec))
+            continue;
+        if (it->path().extension() != ".dds")
+            continue;
+        const auto key = exportedContentKey(it->path());
+        if (key.empty())
+            continue;
+        byContent[key].push_back(fs::relative(it->path(), texturesDir, ec).generic_string());
+    }
+
+    std::vector<std::pair<std::string, std::vector<std::string>>> shared;
+    for (auto& [key, files] : byContent)
+    {
+        if (files.size() < 2)
+            continue;
+        auto names = std::set<std::string>();
+        for (const auto& f : files)
+            names.insert(fs::path(f).filename().string());
+        if (names.size() < 2)
+            continue; // the same basename in two folders is one set, not two
+        std::sort(files.begin(), files.end());
+        shared.emplace_back(key, files);
+    }
+    if (shared.empty())
+        return 0;
+
+    std::sort(shared.begin(), shared.end(),
+              [](const auto& a, const auto& b) { return a.second.front() < b.second.front(); });
+
+    auto reportPath = project.outputModFolder;
+    reportPath += ".shared_maps.txt";
+    std::ofstream out(reportPath, std::ios::binary);
+    out << "content_key	file\n";
+    for (const auto& [key, files] : shared)
+    {
+        for (const auto& f : files)
+            out << key << "\t" << f << "\n";
+        std::string list;
+        for (const auto& f : files)
+        {
+            if (!list.empty())
+                list += ", ";
+            list += fs::path(f).filename().string();
+        }
+        spdlog::warn("ModExporter: {} map(s) share one content hash and can share one source: {}",
+                     files.size(), list);
+    }
+    out.close();
+    spdlog::warn("ModExporter: {} shared-map group(s) recorded in {}", shared.size(), reportPath.string());
+    return static_cast<int>(shared.size());
 }
 
 fs::path ModExporter::buildOutputPath(const fs::path& modFolder, const PBRTextureSet& textureSet, PBRTextureSlot slot)
@@ -746,6 +845,8 @@ bool ModExporter::exportMod(const Project& project, ExportProgressCallback progr
 
     if (progress)
         progress(totalSteps, totalSteps, "");
+
+    reportSharedExports(project);
 
     if (allOk)
     {
